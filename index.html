@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>金陵轨道路引 · 全主城随机 · 南京地铁爆炸点名器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #0b1120 0%, #19233c 100%);
+            font-family: 'Segoe UI', 'PingFang SC', Roboto, 'Noto Sans', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+            padding: 1.5rem;
+            position: relative;
+        }
+
+        .dashboard {
+            max-width: 1500px;
+            margin: 0 auto;
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        /* 左侧目录面板 */
+        .station-catalog {
+            flex: 1.2;
+            min-width: 280px;
+            background: rgba(10, 18, 30, 0.75);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            border: 1px solid rgba(255, 200, 100, 0.3);
+            padding: 1.2rem;
+            height: fit-content;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        .catalog-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding-bottom: 0.8rem;
+            border-bottom: 2px solid #ffbc3c;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .catalog-header h3 {
+            color: #ffefcf;
+            font-size: 1.3rem;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .catalog-count {
+            background: #ffcd4a33;
+            padding: 0.2rem 0.8rem;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            color: #ffdfa5;
+            font-weight: bold;
+        }
+
+        .station-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.55rem;
+        }
+
+        .station-badge {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 0.35rem 0.9rem;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #cbdff2;
+            border: 1px solid #ffbc3c55;
+            transition: all 0.15s ease;
+            backdrop-filter: blur(2px);
+            font-family: monospace;
+        }
+
+        .station-badge:hover {
+            background: #ffb34733;
+            color: #ffefcf;
+            border-color: #ffb347;
+            transform: scale(1.02);
+        }
+
+        /* 右侧主卡片 */
+        .card {
+            flex: 2;
+            min-width: 320px;
+            background: rgba(18, 25, 45, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 3rem;
+            box-shadow: 0 30px 50px -15px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 215, 80, 0.2);
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.2s;
+            border: 1px solid rgba(255, 200, 100, 0.3);
+        }
+
+        .card:hover {
+            transform: scale(1.01);
+            box-shadow: 0 35px 55px -12px black;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #0f1722, #1a2538);
+            padding: 1.4rem 2rem;
+            color: #ffefcf;
+            text-align: center;
+            border-bottom: 2px solid #ffbc3c;
+            position: relative;
+            overflow: hidden;
+        }
+        .header::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -60%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,200,100,0.15) 0%, rgba(0,0,0,0) 80%);
+            pointer-events: none;
+        }
+
+        .header h1 {
+            font-weight: 800;
+            font-size: 1.9rem;
+            letter-spacing: -0.3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+
+        .header h1 span:first-child {
+            background: #ffcd4a;
+            color: #121a2a;
+            font-size: 1.4rem;
+            padding: 0.2rem 1rem;
+            border-radius: 50px;
+            box-shadow: 0 0 10px #ffb347;
+        }
+
+        .sub {
+            font-size: 0.8rem;
+            opacity: 0.9;
+            margin-top: 0.5rem;
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .badge-area {
+            background: #00000055;
+            backdrop-filter: blur(4px);
+            padding: 0.2rem 1rem;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            border: 1px solid #ffcd6a;
+        }
+
+        .stats {
+            background: rgba(10, 20, 32, 0.7);
+            padding: 0.7rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            border-bottom: 1px solid #2c3e55;
+            font-size: 0.85rem;
+            color: #d4e6ff;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            font-weight: 500;
+        }
+
+        .count-num {
+            font-weight: 800;
+            font-size: 1.5rem;
+            color: #ffd966;
+            margin-left: 0.3rem;
+            text-shadow: 0 0 4px #ffb347;
+        }
+
+        .info-tag {
+            background: #00000066;
+            padding: 0.2rem 0.9rem;
+            border-radius: 30px;
+            font-family: monospace;
+            font-size: 0.7rem;
+            backdrop-filter: blur(2px);
+        }
+
+        .display-area {
+            padding: 2rem 1.5rem 2rem;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.35);
+            position: relative;
+            overflow: hidden;
+            min-height: 280px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .station-label {
+            font-size: 1rem;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            font-weight: 500;
+            color: #ffd58c;
+            margin-bottom: 0.8rem;
+            text-shadow: 0 0 3px #ff9f2e;
+        }
+
+        .station-name {
+            font-size: 3.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #FFE6B0, #FFB347, #FF8C42);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 15px rgba(255, 140, 40, 0.6);
+            padding: 0.2rem 0;
+            word-break: break-word;
+            letter-spacing: 3px;
+            transition: all 0.2s;
+        }
+
+        .station-name.placeholder {
+            background: linear-gradient(135deg, #6c7e9e, #4a5a78);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: none;
+            opacity: 0.7;
+            letter-spacing: 2px;
+        }
+
+        #explosionCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .random-hint {
+            margin-top: 1.2rem;
+            font-size: 0.85rem;
+            color: #bdd4ff;
+            background: rgba(0, 0, 0, 0.5);
+            display: inline-block;
+            padding: 0.3rem 1.6rem;
+            border-radius: 60px;
+            backdrop-filter: blur(8px);
+            border: 1px solid #ffb34766;
+        }
+
+        .btn-group {
+            padding: 0rem 2rem 2rem 2rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .random-btn {
+            background: linear-gradient(95deg, #2a3e55, #0f212f);
+            border: none;
+            padding: 1rem 2.5rem;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #ffefcf;
+            border-radius: 80px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.25s ease;
+            box-shadow: 0 10px 20px -5px rgba(0,0,0,0.5), 0 0 0 1px #ffcf6e inset;
+            letter-spacing: 2px;
+        }
+
+        .random-btn i {
+            font-style: normal;
+            font-size: 1.6rem;
+            transition: transform 0.2s;
+        }
+
+        .random-btn:hover {
+            transform: translateY(-4px);
+            background: linear-gradient(95deg, #3a5570, #1a3245);
+            box-shadow: 0 20px 28px -8px black;
+            color: #fff3e0;
+        }
+
+        .random-btn:active {
+            transform: translateY(2px);
+        }
+
+        .random-btn:disabled {
+            opacity: 0.7;
+            transform: none;
+            cursor: wait;
+            filter: grayscale(0.1);
+        }
+
+        @keyframes explodePop {
+            0% { transform: scale(0.3) rotate(-5deg); opacity: 0; filter: blur(16px); letter-spacing: 6px;}
+            40% { transform: scale(1.3) rotate(2deg); opacity: 1; filter: blur(0px); text-shadow: 0 0 35px #ffaa44, 0 0 15px #ff7711;}
+            70% { transform: scale(1.05); opacity: 1; text-shadow: 0 0 20px #ffaa55;}
+            100% { transform: scale(1) rotate(0deg); opacity: 1; text-shadow: 0 0 8px #ffbb66;}
+        }
+        .explode-text {
+            animation: explodePop 0.6s cubic-bezier(0.34, 1.3, 0.64, 1) forwards !important;
+        }
+        .rolling-pulse {
+            animation: pulseGlow 0.09s ease-out;
+        }
+        @keyframes pulseGlow {
+            0% { text-shadow: 0 0 2px cyan; opacity: 0.9; transform: scale(0.98);}
+            100% { text-shadow: 0 0 15px gold; opacity: 1; transform: scale(1);}
+        }
+
+        .footer {
+            background: #03070ecc;
+            padding: 0.8rem;
+            text-align: center;
+            font-size: 0.7rem;
+            color: #92a9d4;
+            border-top: 1px solid #2f4162;
+            backdrop-filter: blur(4px);
+        }
+
+        .station-catalog::-webkit-scrollbar {
+            width: 5px;
+        }
+        .station-catalog::-webkit-scrollbar-track {
+            background: #1e2a3a;
+            border-radius: 10px;
+        }
+        .station-catalog::-webkit-scrollbar-thumb {
+            background: #ffbc3c;
+            border-radius: 10px;
+        }
+
+        @media (max-width: 850px) {
+            .dashboard { flex-direction: column; }
+            .station-catalog { max-height: 280px; order: 2; }
+            .card { order: 1; }
+            .station-name { font-size: 2.3rem; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="explosionCanvas"></canvas>
+    <div class="dashboard">
+        <div class="station-catalog">
+            <div class="catalog-header">
+                <h3>📖 地铁站名录池 <span style="font-size:0.7rem;">(主城全域)</span></h3>
+                <div class="catalog-count" id="catalogCount">0 站</div>
+            </div>
+            <div class="station-list" id="stationListContainer"></div>
+            <div style="margin-top: 12px; font-size: 0.7rem; text-align: center; color:#7e95b5;">
+                🚇 线路: 1/2/3/4/5/7/10/S1/S2/S3 · 纯主城(无江宁/浦口/栖霞段)
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="header">
+                <h1><span>💥</span> 金陵·爆裂随机</h1>
+                <div class="sub">
+                    <span class="badge-area">⚡ 主城区 · 全线路收录</span>
+                    <span class="badge-area">🎇 爆炸特效 · 无限随机</span>
+                </div>
+            </div>
+            <div class="stats">
+                <div>📡 地铁站完整枚举 (主城核心段)</div>
+                <div>✨ 总站数: <span class="count-num" id="totalCount">0</span> 座</div>
+                <div class="info-tag">🔥 1/2/3/4/5/7/10/S1/S2/S3 · 全域爆裂线网</div>
+            </div>
+            <div class="display-area" id="displayArea">
+                <div class="station-label">💢 下一站 · 随机爆破 💢</div>
+                <div class="station-name placeholder" id="stationDisplay">⚡ 等待引爆 ⚡</div>
+                <div class="random-hint" id="hintMsg">点击「💥 开始随机」· 全主城地铁站轮盘+爆炸出场</div>
+            </div>
+            <div class="btn-group">
+                <button class="random-btn" id="randomizeBtn"><i>💥</i> 开始随机</button>
+            </div>
+            <div class="footer">
+                🌋 基于最新线网（1/2/3/4/5/7/10/S1/S2/S3）主城区段 | 严格排除江宁/浦口/栖霞站点<br>
+                💢 5号线、7号线、S2宁马线主城段已收录 | 爆炸粒子+无限随机
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ---------- 爆炸粒子特效 ----------
+        class ParticleExplosion {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.particles = [];
+                this.animationId = null;
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+            }
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+            explode(originX, originY, intensity = 1.2) {
+                const count = Math.floor(48 * intensity);
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 4 + Math.random() * 14;
+                    const vx = Math.cos(angle) * speed * (0.5 + Math.random() * 1.2);
+                    const vy = Math.sin(angle) * speed * (0.5 + Math.random() * 1.2);
+                    this.particles.push({
+                        x: originX, y: originY, vx, vy, size: 4 + Math.random() * 9,
+                        alpha: 0.9, color: `hsl(${30 + Math.random() * 40}, 100%, 58%)`,
+                        life: 0.8 + Math.random() * 0.6, decay: 0.018 + Math.random() * 0.02
+                    });
+                }
+                for (let i = 0; i < 35; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 3 + Math.random() * 11;
+                    const vx = Math.cos(angle) * speed;
+                    const vy = Math.sin(angle) * speed;
+                    this.particles.push({
+                        x: originX, y: originY, vx, vy, size: 3 + Math.random() * 10,
+                        alpha: 1, color: `hsl(${15 + Math.random() * 35}, 95%, 65%)`,
+                        life: 0.6 + Math.random() * 0.7, decay: 0.02 + Math.random() * 0.025
+                    });
+                }
+                if (this.animationId === null) this.startAnimation();
+            }
+            startAnimation() {
+                if (this.animationId) cancelAnimationFrame(this.animationId);
+                const animate = () => {
+                    if (this.particles.length === 0) {
+                        cancelAnimationFrame(this.animationId);
+                        this.animationId = null;
+                        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                        return;
+                    }
+                    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                    for (let i = 0; i < this.particles.length; i++) {
+                        const p = this.particles[i];
+                        p.x += p.vx; p.y += p.vy; p.vy += 0.25;
+                        p.life -= p.decay; p.alpha = p.life * 0.9;
+                        if (p.life <= 0.02 || p.y > this.canvas.height + 100 || p.x < -100 || p.x > this.canvas.width + 100) {
+                            this.particles.splice(i, 1); i--; continue;
+                        }
+                        this.ctx.save();
+                        this.ctx.globalAlpha = Math.min(p.alpha, 0.9);
+                        this.ctx.shadowBlur = 12; this.ctx.shadowColor = "#ff7700";
+                        this.ctx.fillStyle = p.color;
+                        this.ctx.beginPath();
+                        this.ctx.arc(p.x, p.y, p.size * (p.life + 0.3), 0, Math.PI * 2);
+                        this.ctx.fill();
+                        this.ctx.restore();
+                    }
+                    this.animationId = requestAnimationFrame(animate);
+                };
+                animate();
+            }
+            quickBoom(elementRect) {
+                const centerX = elementRect.left + elementRect.width / 2;
+                const centerY = elementRect.top + elementRect.height / 2;
+                this.explode(centerX, centerY, 1.6);
+                const boomShake = () => {
+                    document.body.style.transform = 'translate(3px, -2px)';
+                    setTimeout(() => document.body.style.transform = '', 80);
+                };
+                boomShake(); setTimeout(() => boomShake(), 40);
+            }
+        }
+
+        // ======================= 完整主城地铁站枚举 (不含江宁/浦口/栖霞) =======================
+        // 线路: 1,2,3,4,5,7,10,S1,S2,S3 只提取主城段 (玄武/秦淮/鼓楼/建邺/雨花台)
+        // 人工精确筛选，剔除栖霞(马群/仙林/金马路等)，江宁(河定桥/百家湖/南京南站/九龙湖/翔宇路南等)，浦口(柳洲东路/雨山路等)
+        const FULL_STATIONS = new Set();
+
+        // 1号线 (主城: 红山动物园 - 花神庙， 不含迈皋桥(栖霞), 天隆寺以南属雨花台主城含)
+        "红山动物园,南京站,新模范马路,玄武门,鼓楼,珠江路,新街口,张府园,三山街,中华门,安德门,天隆寺,软件大道,花神庙".split(',').forEach(s => FULL_STATIONS.add(s));
+        
+        // 2号线 (不含马群/金马路/仙林等栖霞段；不含油坊桥以西江宁段？实际油坊桥建邺，鱼嘴西延属建邺)
+        "油坊桥,雨润大街,元通,奥体东,兴隆大街,集庆门大街,云锦路,莫愁湖,汉中门,上海路,新街口,大行宫,西安门,明故宫,苜蓿园,下马坊,孝陵卫,钟灵街,螺塘路,青莲街,天保街,鱼嘴".split(',').forEach(s => FULL_STATIONS.add(s));
+        
+        // 3号线 (不含林场/浦口段，不含南京南站江宁段，主城南京站至大明路)
+        "南京站,南京林业大学·新庄,鸡鸣寺,浮桥,大行宫,常府街,夫子庙,武定门,雨花门,卡子门,大明路".split(',').forEach(s => FULL_STATIONS.add(s));
+        
+        // 4号线 (不含灵山/东流/孟北等江宁段，徐庄·苏宁总部属于玄武主城)
+        "龙江,草场门,云南路,鼓楼,鸡鸣寺,九华山,岗子村,蒋王庙,王家湾,聚宝山,徐庄·苏宁总部".split(',').forEach(s => FULL_STATIONS.add(s));
+        
+        // 5号线 (首通段及主城核心区: 方家营~神机营，完全避开江宁段的香樟园/前庄/诚信大道等；未开通但主城站点)
+        "方家营,南京西站,静海寺,下关,盐仓桥,福建路,虹桥,青春广场,五台山,上海路,朝天宫,三山街,夫子庙,通济门,光华门,石门坎,七桥瓮,小天堂,光华东街,神机营".split(',').forEach(s => FULL_STATIONS.add(s));
+        
+        // 7号线 (主城段: 幕府西路~西善桥/螺塘路，不含尧化门/仙林等栖霞段；应天大街以南至西善桥属雨花/建邺)
+        "幕府西路,五塘广场,黄方村,小市,古平岗,草场门,清凉山,莫愁湖,大士茶亭,南湖,应天大街,梦都大街东,新城科技园,中胜,嘉陵江东街,永初路,太清路,螺塘路,西善桥".split(',').forEach(s => FULL_STATIONS.add(s));
+        
+        // 10号线 (安德门~江心洲主城段，不含浦口的临江/浦口万汇城等)
+        "安德门,小行,中胜,元通,奥体中心,梦都大街,绿博园,江心洲".split(',').forEach(s => FULL_STATIONS.add(s));
+        
+        // S1号线 (机场线: 仅主城段 南京南站属江宁剔除，因此从翠屏山开始都属江宁剔除；但主城其实无站，不过将军路以南均江宁；但是景明佳园属S3，S1主城仅终点南京南站除外，为保证准确不添加任何S1站点全部位于江宁。但“翠屏山/河海大学·佛城西路/吉印大道”等全部江宁，因此S1主城0站)
+        // 补充说明：S1主城区无站点，忽略
+        
+        // S2号线 宁马线 (主城段: 西善桥~板桥南？实际西善桥在建，板桥南属雨花台主城；目前仅设西善桥, 板桥北, 板桥, 板桥南；不包含江宁铜井)
+        "西善桥,板桥北,板桥,板桥南,江宁站".split(',').forEach(s => {
+            if(s !== "江宁站") FULL_STATIONS.add(s); // 江宁站属江宁剔除
+        });
+        
+        // S3号线 (宁和线主城段: 景明佳园~刘村，不含南京南站/马骡圩/兰花塘等浦口段)
+        "景明佳园,铁心桥,春江路,贾西,油坊桥,永初路,平良大街,吴侯街,高庙路,天保,刘村".split(',').forEach(s => FULL_STATIONS.add(s));
+        
+        // 额外补充遗漏主城换乘站或者个别主线遗珠：5号线福建路已加，7号线五塘广场已加；1号线红山动物园已加；确保无重复。
+        // 另外3号线南京站既有，2号线下马坊等等；防止遗漏南艺·二师·草场门(4号线已有草场门，同为7号线草场门)
+        // 补几个确定主城站点: 清凉门大街(7号线)，应天大街已有；梦都大街东已有。
+        // 最终转为有序数组并排序（按拼音易于查找）
+        const MASTER_STATIONS = Array.from(FULL_STATIONS).sort((a,b) => a.localeCompare(b, 'zh'));
+        
+        // DOM 元素
+        const stationDisplay = document.getElementById('stationDisplay');
+        const randomBtn = document.getElementById('randomizeBtn');
+        const totalSpan = document.getElementById('totalCount');
+        const hintMsg = document.getElementById('hintMsg');
+        const stationListContainer = document.getElementById('stationListContainer');
+        const catalogCountSpan = document.getElementById('catalogCount');
+        
+        totalSpan.textContent = MASTER_STATIONS.length;
+        
+        function renderStationCatalog() {
+            stationListContainer.innerHTML = '';
+            MASTER_STATIONS.forEach(station => {
+                const badge = document.createElement('div');
+                badge.className = 'station-badge';
+                badge.textContent = station;
+                stationListContainer.appendChild(badge);
+            });
+            catalogCountSpan.textContent = `${MASTER_STATIONS.length} 站`;
+            document.getElementById('listTotalSpan') && (document.getElementById('listTotalSpan').textContent = MASTER_STATIONS.length);
+        }
+        renderStationCatalog();
+        // 补footer内span
+        if(!document.getElementById('listTotalSpan')) {
+            const span = document.createElement('span'); span.id = 'listTotalSpan'; span.style.display = 'none';
+        }
+        
+        const explosionCanvas = new ParticleExplosion(document.getElementById('explosionCanvas'));
+        let rollingInterval = null;
+        let isRolling = false;
+        
+        function getRandomStation() {
+            return MASTER_STATIONS[Math.floor(Math.random() * MASTER_STATIONS.length)];
+        }
+        
+        function removePlaceholderStyle() {
+            if (stationDisplay.classList.contains('placeholder')) stationDisplay.classList.remove('placeholder');
+        }
+        
+        function setStationName(name, withRollEffect = true) {
+            removePlaceholderStyle();
+            stationDisplay.textContent = name;
+            if (withRollEffect) {
+                stationDisplay.classList.add('rolling-pulse');
+                setTimeout(() => stationDisplay.classList.remove('rolling-pulse'), 100);
+            }
+        }
+        
+        function finalExplodeWithName(finalStation) {
+            removePlaceholderStyle();
+            stationDisplay.classList.remove('explode-text');
+            void stationDisplay.offsetWidth;
+            stationDisplay.textContent = finalStation;
+            stationDisplay.classList.add('explode-text');
+            
+            const rect = stationDisplay.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) explosionCanvas.quickBoom(rect);
+            else explosionCanvas.explode(window.innerWidth/2, window.innerHeight/2, 1.2);
+            
+            const displayArea = document.querySelector('.display-area');
+            displayArea.style.transition = 'background 0.1s';
+            displayArea.style.backgroundColor = '#ffb34730';
+            setTimeout(() => displayArea.style.backgroundColor = 'rgba(0, 0, 0, 0.35)', 150);
+            setTimeout(() => { displayArea.style.backgroundColor = '#ff9f2a20'; setTimeout(() => displayArea.style.backgroundColor = 'rgba(0, 0, 0, 0.35)', 100); }, 280);
+            setTimeout(() => stationDisplay.classList.remove('explode-text'), 650);
+        }
+        
+        function startRandomProcess() {
+            if (isRolling) {
+                if (rollingInterval) clearInterval(rollingInterval);
+                isRolling = false;
+                randomBtn.disabled = false;
+            }
+            removePlaceholderStyle();
+            isRolling = true;
+            randomBtn.disabled = true;
+            hintMsg.innerHTML = '🌀 全城轮盘 · 百站能量涌动 🌀';
+            
+            let rollStep = 0;
+            const MAX_STEPS = 24;
+            let currentDelay = 45;
+            stationDisplay.classList.remove('explode-text');
+            
+            const rollFunc = () => {
+                setStationName(getRandomStation(), true);
+                rollStep++;
+                if (rollStep >= MAX_STEPS) {
+                    if (rollingInterval) clearInterval(rollingInterval);
+                    rollingInterval = null;
+                    finalExplodeWithName(getRandomStation());
+                    hintMsg.innerHTML = '💥 爆破点名 · 就是这一站 💥';
+                    isRolling = false;
+                    randomBtn.disabled = false;
+                    return;
+                }
+                if (rollStep === 10 && currentDelay < 95) { clearInterval(rollingInterval); currentDelay = 85; rollingInterval = setInterval(rollFunc, currentDelay); }
+                else if (rollStep === 15 && currentDelay < 135) { clearInterval(rollingInterval); currentDelay = 120; rollingInterval = setInterval(rollFunc, currentDelay); }
+                else if (rollStep === 19 && currentDelay < 185) { clearInterval(rollingInterval); currentDelay = 170; rollingInterval = setInterval(rollFunc, currentDelay); }
+            };
+            if (rollingInterval) clearInterval(rollingInterval);
+            rollingInterval = setInterval(rollFunc, currentDelay);
+        }
+        
+        randomBtn.addEventListener('click', () => startRandomProcess());
+        
+        stationDisplay.textContent = '⚡ 等待引爆 ⚡';
+        stationDisplay.classList.add('placeholder');
+        hintMsg.innerHTML = '点击「💥 开始随机」· 超全主城地铁站轮盘 + 爆炸';
+        
+        console.log(`✨ 南京主城区终极版站点收录完成，共 ${MASTER_STATIONS.length} 站 ✨`);
+        console.log(`线路涵盖: 1,2,3,4,5,7,10,S2(主城),S3  完全不含江宁/浦口/栖霞段`);
+        // 注入额外动画样式
+        const styleSheet = document.createElement("style");
+        styleSheet.textContent = `
+            .explode-text { animation: explodePop 0.6s cubic-bezier(0.34, 1.3, 0.64, 1) forwards !important; }
+            .rolling-pulse { animation: pulseGlow 0.09s ease-out; }
+            @keyframes explodePop {
+                0% { transform: scale(0.3) rotate(-5deg); opacity: 0; filter: blur(16px); letter-spacing: 6px; }
+                40% { transform: scale(1.3) rotate(2deg); opacity: 1; filter: blur(0px); text-shadow: 0 0 35px #ffaa44, 0 0 15px #ff7711; }
+                70% { transform: scale(1.05); opacity: 1; text-shadow: 0 0 20px #ffaa55; }
+                100% { transform: scale(1) rotate(0deg); opacity: 1; text-shadow: 0 0 8px #ffbb66; }
+            }
+            .station-name.placeholder {
+                background: linear-gradient(135deg, #a0b3d4, #6a7c9e);
+                background-clip: text; -webkit-background-clip: text; color: transparent;
+                text-shadow: none; opacity: 0.9;
+            }
+        `;
+        document.head.appendChild(styleSheet);
+    </script>
+</body>
+</html>
